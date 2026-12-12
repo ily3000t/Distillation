@@ -1,0 +1,21 @@
+{
+  "warmup_s": 90,
+  "approach_limit_s": 100,
+  "styles": {
+    "gentle": {"tau": 1.35, "minGap": 2.7, "speedFactor": 0.94, "lcCooperative": 1.0, "lcAssertive": 0.85},
+    "normal": {"tau": 1.05, "minGap": 2.3, "speedFactor": 1.0, "lcCooperative": 0.8, "lcAssertive": 1.0},
+    "assertive": {"tau": 0.85, "minGap": 1.9, "speedFactor": 1.05, "lcCooperative": 0.5, "lcAssertive": 1.25}
+  },
+  "mixtures": {
+    "gentle": [0.75, 0.25, 0.0],
+    "mixed": [0.25, 0.5, 0.25],
+    "aggressive": [0.05, 0.25, 0.7]
+  },
+  "profiles": {
+    "easy":    {"length": 600, "main_per_lane": 800,  "ramp": 300, "exit_fraction": 0.1, "merge_fraction": 0.8, "mix": "gentle"},
+    "medium":  {"length": 400, "main_per_lane": 1200, "ramp": 500, "exit_fraction": 0.2, "merge_fraction": 0.85, "mix": "mixed"},
+    "hard":    {"length": 300, "main_per_lane": 1600, "ramp": 700, "exit_fraction": 0.3, "merge_fraction": 0.9, "mix": "mixed"},
+    "extreme": {"length": 200, "main_per_lane": 1800, "ramp": 900, "exit_fraction": 0.4, "merge_fraction": 0.9, "mix": "aggressive"},
+    "sweep":   {"length": 400, "main_per_lane": 1400, "ramp": 500, "exit_fraction": 0.25, "merge_fraction": 0.85, "mix": "mixed"}
+  }
+}
