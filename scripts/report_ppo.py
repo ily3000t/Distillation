@@ -24,17 +24,27 @@ def audit(rows, cfg, split, expected):
     for row in rows:
         scenario = row["profile"], row["task"], row["seed"]
         item = (row["policy"], row["checkpoint"]), scenario
-        if item not in remaining or row["outcome"] not in {"success", "miss", "timeout", "collision", "teleport"}:
+        outcomes = {"success", "miss", "timeout", "collision", "teleport"}
+        if split == "pilot":
+            outcomes.add("not_started")
+        if item not in remaining or row["outcome"] not in outcomes:
             raise ValueError(f"Unexpected, invalid or repeated episode: {item}")
         remaining.remove(item)
-        start = tuple(row[key] for key in (*START_FIELDS, "start_hash"))
+        start = (("not_started", row["reason"]) if row["outcome"] == "not_started"
+                 else tuple(row[key] for key in (*START_FIELDS, "start_hash")))
         if start != starts.setdefault(scenario, start):
             raise ValueError(f"Unmatched initial state: {item}")
     if remaining:
         raise ValueError(f"{len(remaining)} missing {split} episodes")
 
 
+def excluded_blocks(rows):
+    # Keep the same traffic seeds in A and B, exactly as in stage two.
+    return {(r["profile"], r["seed"]) for r in rows if r["outcome"] == "not_started"}
+
+
 def paired(rows, cfg):
+    excluded = excluded_blocks(rows)
     by_key = {(r["policy"], r["profile"], r["task"], r["seed"]): r["outcome"] == "success"
               for r in rows}
     reports = {}
@@ -42,7 +52,10 @@ def paired(rows, cfg):
         per_seed = []
         for seed in cfg["training_seeds"]:
             pairs = [(by_key[f"teacher-{seed}", profile, task, s], by_key[f"small-{seed}", profile, task, s])
-                     for task, s in product(cfg["tasks"], cfg["pilot"]["seeds"])]
+                     for task, s in product(cfg["tasks"], cfg["pilot"]["seeds"])
+                     if (profile, s) not in excluded]
+            if not pairs:
+                raise ValueError(f"No complete paired seeds for {profile}")
             teacher, student = zip(*pairs)
             per_seed.append(dict(seed=seed, n=len(pairs), teacher=sum(teacher), small=sum(student),
                                  teacher_only=pairs.count((True, False)), small_only=pairs.count((False, True)),
@@ -102,10 +115,16 @@ def report(folder):
             moves = sum(bool(step["actual_delta"]) for step in r["trace"])
             category = "never_changed" if moves == 0 else "changed_once" if moves == 1 else "multiple_changes"
             failures[label][f"{r['profile']}/{r['outcome']}/{category}"] += 1
-        if sum(failures[label].values()) != sum(r["outcome"] != "success" for r in pilot if r["policy"] == label):
+        actual = sum(r["outcome"] not in {"success", "not_started"} for r in pilot if r["policy"] == label)
+        if sum(failures[label].values()) != actual:
             raise ValueError("Failure traces are incomplete")
+    excluded = excluded_blocks(pilot)
+    complete = [r for r in pilot if (r["profile"], r["seed"]) not in excluded]
     return dict(validation_n=len(validation), pilot_n=len(pilot), selected=final,
-                paired=paired(pilot, cfg), by_task=summarize(pilot), failures=dict(failures))
+                not_started=[r for r in pilot if r["outcome"] == "not_started"],
+                excluded_blocks=sorted(excluded), paired_n=len(complete),
+                paired=paired(pilot, cfg), by_task=summarize(complete),
+                all_attempts_by_task=summarize(pilot), failures=dict(failures))
 
 
 if __name__ == "__main__":
