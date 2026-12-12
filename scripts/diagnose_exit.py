@@ -17,6 +17,7 @@ from scripts.repro_common import ROOT, sha256, write_json
 from weaving.demand import scenario
 from weaving.env import ApproachFailure, DT, WeavingEnv
 from weaving.exit_diagnosis import effective, first_conflicts, gap_open, intervening, motion, probes, protocol
+from weaving.observations import ACTIONS
 from weaving.policies import action as rule
 
 MODELS = {}
@@ -83,7 +84,18 @@ def rollout(env, spec, task, seed, label, refs):
                         entered_at=entered_at, entered_remaining=entered_remaining, trace=trace)
 
 
-def replay(env, spec, base, ref, key, period, duration, trigger):
+def combine(student, reference, component):
+    """Keep one student command and replace the other at the current observation."""
+    sa, sd = ACTIONS[student]
+    ra, rd = ACTIONS[reference]
+    if component == "acceleration":
+        return ACTIONS.index((ra, sd))
+    if component == "lane":
+        return ACTIONS.index((sa, rd))
+    raise ValueError(component)
+
+
+def replay(env, spec, base, ref, key, period, duration, trigger, component="both"):
     """Use the original raw actions until the trigger. Check all state bytes up to the fork."""
     trace = base["trace"]
     state, _ = env.reset(seed=base["seed"], options=dict(task=base["task"], profile=spec["profile"]))
@@ -99,6 +111,8 @@ def replay(env, spec, base, ref, key, period, duration, trigger):
             if i == trigger and (a != trace[i][key]["action"] or
                                  effective(a, state) == effective(trace[i]["action"], state)):
                 raise ValueError("Unmatched intervention action")
+            if component != "both":
+                a = combine(predict(base["policy"], state)[0], a, component)
             controlled += 1
         elif i < trigger:
             a = trace[i]["action"]
