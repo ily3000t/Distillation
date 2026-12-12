@@ -1,0 +1,14 @@
+{
+  "new_widths": {"w64": 64, "w32": 32, "w16": 16},
+  "extended": "extended",
+  "extension_rng_offset": 1000,
+  "validation_start": 20100,
+  "pilot_start": 30100,
+  "validation": {"profiles": ["hard"], "seeds_per_task": 32},
+  "pilot": {"profiles": ["hard", "extreme"], "seeds_per_task": 50},
+  "teacher_candidates": ["teacher", "extended", "small"],
+  "student_order": ["w16", "w32", "w64"],
+  "teacher_rank": ["mean_success", "fewer_collisions", "mean_return", "fewer_steps", "smaller_actor"],
+  "student_min_success": 0.70,
+  "student_gap": 0.03
+}
