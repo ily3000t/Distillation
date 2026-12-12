@@ -63,6 +63,7 @@ def panel(folder, cfg, split, label, policy, step, stream, failures=None):
     env = WeavingEnv(folder)
     outcomes = Counter()
     returns = []
+    simulator = None
     try:
         for profile, task, seed in scenarios(cfg, split):
             base = dict(profile=profile, task=task, seed=seed, policy=label, checkpoint=step)
@@ -70,7 +71,11 @@ def panel(folder, cfg, split, label, policy, step, stream, failures=None):
                 state, _ = env.reset(seed=seed, options=dict(profile=profile, task=task))
             except ApproachFailure as exc:
                 record(stream, dict(base, outcome="not_started", reason=str(exc)))
-                raise
+                if split == "validation":
+                    raise
+                outcomes["not_started"] += 1
+                continue
+            simulator = sim.getVersion()
             start_hash = hashlib.sha256(state.tobytes()).hexdigest()
             trace = []
             while True:
@@ -91,9 +96,11 @@ def panel(folder, cfg, split, label, policy, step, stream, failures=None):
                     outcomes[result["outcome"]] += 1
                     returns.append(result["total_reward"])
                     break
-        return dict(step=step, n=len(returns), success=outcomes["success"],
+        if not returns:
+            raise ValueError("No controllable scenarios in panel")
+        return dict(step=step, n=sum(outcomes.values()), started=len(returns), success=outcomes["success"],
                     collision=outcomes["collision"], counts=dict(outcomes),
-                    mean_return=statistics.mean(returns), simulator=sim.getVersion())
+                    mean_return=statistics.mean(returns), simulator=simulator)
     finally:
         env.close()
 
