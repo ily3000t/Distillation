@@ -32,6 +32,9 @@ def manifest(folder, task):
 def hopper(folder, replay):
     run = manifest(folder, "hopper")
     cfg = run["config"]
+    # Original collection hooks observed the teacher during TD rollouts.
+    if run["git_sha"] == "6d893e35ed9bc9eec3098d110257af5a98d90159" and not replay:
+        raise ValueError("This run requires --td-replay for student-only learning curves")
     if replay:
         rerun = manifest(replay, "hopper")
         check(rerun["teacher_sha"] == run["git_sha"], "Inconsistent source of replayed teachers")
@@ -67,10 +70,14 @@ def hopper(folder, replay):
         for points in zip(*curves):
             check(len({p[0] for p in points}) == 1, "Mismatched curve steps")
             averages.append([points[0][0], round(statistics.mean(p[1] for p in points), 3)])
+        if method == "teacher":
+            teacher_scores = scores
+        retention = statistics.mean(score / teacher for score, teacher in zip(scores, teacher_scores))
         output["methods"][method] = {
             "steps": steps, "actor_params": result["actor_params"],
             "returns": [round(v, 3) for v in scores],
             "mean": round(statistics.mean(scores), 3), "sd": round(statistics.stdev(scores), 3),
+            "paired_retention_percent": round(100 * retention, 3),
             "curve_steps_mean": averages,
         }
     return output
