@@ -105,15 +105,17 @@ def panel(folder, cfg, split, label, policy, step, stream, failures=None):
         env.close()
 
 
-def select(job):
+def select(job, steps=None):
     folder, trained, cfg, name, seed = job
     torch.set_num_threads(cfg["threads"])
     label = f"{name}-{seed}"
     out = folder / label
     out.mkdir()
     scores = []
+    if steps is None:
+        steps = range(cfg["checkpoint_every"], cfg["total_steps"] + 1, cfg["checkpoint_every"])
     with (out / "validation.jsonl").open("x", encoding="utf-8") as stream:
-        for step in range(cfg["checkpoint_every"], cfg["total_steps"] + 1, cfg["checkpoint_every"]):
+        for step in steps:
             source = trained / label / f"ppo-{step}.zip"
             model = PPO.load(source, device="cpu")
             if model.num_timesteps != step:

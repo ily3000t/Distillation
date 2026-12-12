@@ -3,11 +3,25 @@ import json
 import unittest
 from unittest.mock import Mock
 
-from weaving.capacity import candidates, capacity, extension_stream
+from weaving.capacity import candidates, capacity, choose_pair, extension_stream
 from weaving.protocol import actor_parameters, scenarios, training_stream
 
 
 class CapacityTest(unittest.TestCase):
+    def test_teacher_can_be_smaller_and_no_gap_is_reportable(self):
+        cfg = capacity()
+        selected = {f"{name}-{seed}": dict(selected=dict(success=95, n=100, collision=0, mean_return=1))
+                    for name in cfg["widths"] for seed in cfg["training_seeds"]}
+        result = choose_pair(cfg, selected)
+        self.assertEqual(result["teacher"], "small")
+        self.assertIsNone(result["student"])
+        for seed in cfg["training_seeds"]:
+            selected[f"w16-{seed}"]["selected"]["success"] = 60
+            selected[f"w32-{seed}"]["selected"]["success"] = 82
+            selected[f"extended-{seed}"]["selected"]["success"] = 98
+        result = choose_pair(cfg, selected)
+        self.assertEqual((result["teacher"], result["student"]), ("extended", "w32"))
+
     def test_matched_windows(self):
         cfg = capacity()
         self.assertEqual(candidates(cfg, "teacher"), [16384, 32768, 49152, 65536])

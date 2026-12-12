@@ -1,5 +1,6 @@
 """Predeclared extension budget and capacity sweep, independent of pilot outcomes."""
 import json
+import statistics
 
 from .network import CONFIG
 from .protocol import protocol, training_stream
@@ -47,3 +48,26 @@ def extension_stream(cfg, seed, log):
     if not count:
         raise ValueError("Missing source resets")
     return count, stream
+
+
+def choose_pair(cfg, selection):
+    """Choose sizes using only validation scores, before running the new panel."""
+    sweep = cfg["sweep"]
+    scores = {}
+    for name, width in cfg["widths"].items():
+        records = [selection[f"{name}-{seed}"]["selected"] for seed in cfg["training_seeds"]]
+        scores[name] = dict(
+            success=statistics.mean(r["success"] / r["n"] for r in records),
+            collisions=sum(r["collision"] for r in records),
+            mean_return=statistics.mean(r["mean_return"] for r in records),
+            budget=candidates(cfg, name)[-1], width=width)
+
+    def order(name):
+        r = scores[name]
+        return r["success"], -r["collisions"], r["mean_return"], -r["budget"], -r["width"]
+
+    teacher = max(sweep["teacher_candidates"], key=order)
+    viable = [n for n in sweep["student_order"] if scores[n]["success"] >= sweep["student_min_success"]]
+    student = next((n for n in viable if scores[teacher]["success"] - scores[n]["success"]
+                    >= sweep["student_gap"]), None)
+    return dict(scores=scores, teacher=teacher, student=student, viable=viable)
