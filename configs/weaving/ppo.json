@@ -1,0 +1,27 @@
+{
+  "training_seeds": [11, 22, 33],
+  "widths": {"teacher": 256, "small": 112},
+  "train_profiles": ["easy", "medium", "L500", "hard", "hard", "hard"],
+  "tasks": ["A", "B"],
+  "splits": {
+    "calibration": [10000, 11000],
+    "validation": [20000, 21000],
+    "pilot": [30000, 31000],
+    "test": [40000, 50000],
+    "train": [100000, 400000],
+    "smoke": [500000, 510000]
+  },
+  "validation": {"profiles": ["hard"], "seeds_per_task": 20},
+  "pilot": {"profiles": ["easy", "medium", "hard", "extreme"], "seeds_per_task": 50},
+  "selection": ["most_successes", "fewest_collisions", "highest_mean_return", "earliest_step"],
+  "total_steps": 65536,
+  "checkpoint_every": 16384,
+  "ppo": {
+    "n_steps": 1024, "batch_size": 64, "n_epochs": 10, "learning_rate": 0.0003,
+    "gamma": 0.99, "gae_lambda": 0.95, "clip_range": 0.2, "ent_coef": 0.005,
+    "vf_coef": 0.5, "max_grad_norm": 0.5, "normalize_advantage": true
+  },
+  "latency": {"warmup": 500, "blocks": 10, "block_size": 500},
+  "device": "cpu",
+  "threads": 1
+}
