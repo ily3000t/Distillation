@@ -27,12 +27,17 @@ def check_budget(row, cfg, method, teacher_sha):
         raise ValueError(f"Wrong teacher or budget for {method}")
 
 
-def training(trained):
+def training(trained, *, auxiliary=False):
     meta = read(trained / "manifest.json")
     c = meta["config"]
-    if c["stage"] != "distill-training" or "results" not in meta:
+    stage = "auxiliary-training" if auxiliary else "distill-training"
+    if c["stage"] != stage or "results" not in meta:
         raise ValueError("Incomplete distillation training")
-    cfg = distill_config(c["protocol"]["smoke"])
+    if auxiliary:
+        from weaving.auxiliary import auxiliary_config
+        cfg = auxiliary_config(c["protocol"]["smoke"])
+    else:
+        cfg = distill_config(c["protocol"]["smoke"])
     prev = trained.parent / c["evaluated"]
     weights, controls, prior = inputs(prev, cfg)
     if (fixed_config(cfg) != c["protocol"] or c["evaluation_sha"] != prior["git_sha"] or
