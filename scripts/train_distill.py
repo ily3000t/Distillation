@@ -44,14 +44,19 @@ def worker(job):
         if not torch.equal(tensor, exported[k]):
             raise ValueError("Full teacher and frozen deployment actor differ")
 
-    algorithm = (ProximalPolicyDistillation if method == "ppd" else
+    base = opts.get("base", method)
+    algorithm = (ProximalPolicyDistillation if base == "ppd" else
                  TeacherDistill if opts["driver"] == "teacher" else StudentDistill)
+    adapter = CachedDistillation
+    if "auxiliary" in cfg:
+        from weaving.auxiliary_loss import AuxiliaryStudent
+        adapter = AuxiliaryStudent
 
-    class Learner(CachedDistillation, algorithm):
+    class Learner(adapter, algorithm):
         pass
 
     options = dict(cfg["ppo"])
-    if method != "ppd":
+    if base != "ppd":
         options = {k: options[k] for k in ("learning_rate", "gamma", "gae_lambda", "vf_coef", "max_grad_norm")}
         options.update(n_steps=spec["distill_batch"], ent_coef=spec["pure_entropy"])
     width = cfg["widths"][method]
@@ -81,11 +86,11 @@ def worker(job):
                               policy_kwargs=dict(net_arch=dict(pi=[width, width], vf=[width, width]),
                                                  activation_fn=torch.nn.Tanh), **options)
             initial = hashlib.sha256(b"".join(p.detach().numpy().tobytes() for p in student.policy.parameters()))
-            if method == "ppd":
+            if base == "ppd":
                 student.set_teacher(teacher, distill_lambda=spec["distill_lambda"], kl_mode=spec["kl_mode"])
             else:
                 student.set_teacher(teacher)
-            student.configure(method, opts, progress)
+            student.configure(base, opts, progress)
             student.learn(total_timesteps=cfg["total_steps"])
             if any(not torch.equal(tensor, frozen[k]) for k, tensor in teacher.policy.state_dict().items()):
                 raise RuntimeError("Teacher was modified")
@@ -94,11 +99,19 @@ def worker(job):
                     or student.target_reads != student.optimizer_steps * spec["distill_batch"]
                     or len(files) != cfg["total_steps"] // cfg["checkpoint_every"]):
                 raise RuntimeError("Distillation budget mismatch")
+            extra = {}
+            if "auxiliary" in cfg:
+                counts = student.labels.stats
+                queries = counts["rule_queries"]
+                if (not 0 < queries <= counts["exit_steps"] or sum(counts["classes"]) != queries or
+                        counts["label_reads"] != queries * (student.target_reads // student.num_timesteps)):
+                    raise RuntimeError("Auxiliary label accounting mismatch")
+                extra["auxiliary"] = counts
             return name, dict(steps=student.num_timesteps, policy_queries=student.queries,
                               value_queries=student.value_queries, target_reads=student.target_reads,
                               optimizer_steps=student.optimizer_steps, outcomes=env.counts,
                               simulator=env.simulator, checkpoints=files, initial_sha256=initial.hexdigest(),
-                              teacher_sha256=sha256(checkpoint), teacher_unchanged=True)
+                              teacher_sha256=sha256(checkpoint), teacher_unchanged=True, **extra)
         finally:
             env.close()
 
@@ -109,16 +122,22 @@ def main():
     parser.add_argument("--run", required=True)
     parser.add_argument("--workers", type=int, default=5)
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--auxiliary", action="store_true", help="Train the stage 4.2 supervision variants")
     args = parser.parse_args()
     if args.workers < 1 or Path(args.evaluated).name != args.evaluated:
         parser.error("Supply a capacity evaluation name and positive worker count")
     prev = ROOT / "runs" / "weaving" / args.evaluated
-    cfg = distill_config(args.smoke)
+    if args.auxiliary:
+        from weaving.auxiliary import auxiliary_config
+        cfg = auxiliary_config(args.smoke)
+    else:
+        cfg = distill_config(args.smoke)
     weights, controls, prior = inputs(prev, cfg)
     spec = cfg["distill"]
     checkout = source(spec["upstream"])
     profiles = {p: asdict(scenario(p)) for p in sorted(set(cfg["train_profiles"]))}
-    config = dict(stage="distill-training", protocol=fixed_config(cfg), profiles=profiles,
+    config = dict(stage="auxiliary-training" if args.auxiliary else "distill-training",
+                  protocol=fixed_config(cfg), profiles=profiles,
                   evaluated=args.evaluated, evaluation_sha=prior["git_sha"], workers=args.workers,
                   selection_sha256=prior["selection_sha256"], decision_sha256=prior["decision_sha256"],
                   teacher_checkpoints={str(s): sha256(p) for s, p in weights.items()})
