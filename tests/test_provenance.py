@@ -7,6 +7,7 @@ from scripts.repro_common import provenance
 
 
 class ProvenanceTest(unittest.TestCase):
+    @patch("scripts.repro_common.platform.platform", new=lambda: "test platform")
     def test_preserve_module_and_script_invocation(self):
         for argv in (["python", "-m", "scripts.calibrate_weaving", "--run", "example"],
                      ["python", "scripts/repro_hopper.py", "--run", "example"]):
