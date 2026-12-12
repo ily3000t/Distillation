@@ -35,6 +35,11 @@ def evaluate_seed(cfg, checkout, folder, seed):
     model = SAC.load(checkout / cfg["model"], env=env, device=cfg["device"])
     traffic = checkout / "sumo_files" / "mergingP.sumocfg"
     start = traci.start
+    set_acceleration = traci.vehicle.setAcceleration
+
+    def apply_acceleration(vehicle, acceleration, duration):
+        # SWIG expects a Python float, while the released policy emits numpy.float32.
+        return set_acceleration(vehicle, float(acceleration), duration)
 
     def start_episode(command):
         # The release uses an absolute Linux path and wall-clock randomness.
@@ -50,7 +55,8 @@ def evaluate_seed(cfg, checkout, folder, seed):
     rows = []
     with (folder / f"{seed}.jsonl").open("x", encoding="utf-8") as stream, \
          (folder / f"{seed}.log").open("x", encoding="utf-8") as logfile, \
-         contextlib.redirect_stdout(logfile), patch.object(traci, "start", start_episode):
+         contextlib.redirect_stdout(logfile), patch.object(traci, "start", start_episode), \
+         patch.object(traci.vehicle, "setAcceleration", apply_acceleration):
         for episode in range(cfg["episodes"]):
             episode_seed = seed * 10000 + episode
             random.seed(episode_seed)
