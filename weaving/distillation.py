@@ -77,6 +77,6 @@ def inputs(evaluated: Path, cfg):
 
 
 def update_count(cfg, method):
-    if method == "ppd":
+    if cfg["distill"]["methods"][method].get("base", method) == "ppd":
         return cfg["total_steps"] // cfg["ppo"]["batch_size"] * cfg["ppo"]["n_epochs"]
     return cfg["total_steps"] // cfg["distill"]["distill_batch"] * cfg["distill"]["methods"][method]["repeats"]

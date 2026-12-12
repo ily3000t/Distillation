@@ -1,0 +1,16 @@
+{
+  "bases": ["sd10", "ppd"],
+  "variants": ["accel", "lane", "shuffle"],
+  "primary": "sd10_accel",
+  "primary_outcome": ["extreme", "B", "success"],
+  "guard_outcome": ["extreme", "A", "success"],
+  "weight": 1.0,
+  "normalization": "all_minibatch_steps",
+  "shuffle": "eligible_within_rollout",
+  "shuffle_seed_offset": 42000,
+  "validation_start": 20300,
+  "validation_count": 32,
+  "pilot_start": 30300,
+  "pilot_count": 100,
+  "smoke_start": 504000
+}
