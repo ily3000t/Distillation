@@ -64,7 +64,8 @@ def provenance(config, packages):
         "git_sha": git("rev-parse", "HEAD"),
         "dirty": False,
         "started_utc": datetime.now(timezone.utc).isoformat(),
-        "command": subprocess.list2cmdline([sys.executable, *sys.argv]),
+        # sys.argv resolves -m to a file path, which can change import semantics on replay.
+        "command": subprocess.list2cmdline([sys.executable, *sys.orig_argv[1:]]),
         "cwd": str(Path.cwd()),
         "config": config,
         "python": sys.version,
