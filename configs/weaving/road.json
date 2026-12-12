@@ -1,0 +1,9 @@
+{
+  "lengths_m": [200, 250, 300, 400, 500, 600],
+  "upstream_m": 800,
+  "downstream_m": 500,
+  "ramp_m": 300,
+  "width_m": 3.5,
+  "motorway_kmh": 100,
+  "ramp_kmh": 60
+}
