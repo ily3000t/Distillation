@@ -1,0 +1,22 @@
+{
+  "step_s": 0.1,
+  "decision_steps": 5,
+  "cooldown_steps": 10,
+  "deadline_s": 45,
+  "confirmation_m": 50,
+  "miss_margin_m": 5,
+  "sensor_m": 100,
+  "speed_mode": 31,
+  "lane_change_mode": 512,
+  "accelerations": [-2, 0, 2],
+  "lane_deltas": [-1, 0, 1],
+  "sumo_options": ["--collision.action", "remove", "--collision.mingap-factor", "0",
+                   "--collision.check-junctions", "true", "--time-to-teleport", "60",
+                   "--no-step-log", "--duration-log.disable", "--no-warnings"],
+  "reward": {
+    "progress": 2.0, "second": -0.06, "speed_error": -0.02,
+    "risk": -0.12, "jerk": -0.002, "lane_change": -0.05,
+    "invalid": -0.1, "unfulfilled": -0.04,
+    "success": 10.0, "miss": -8.0, "collision": -12.0, "teleport": -10.0, "timeout": -8.0
+  }
+}
