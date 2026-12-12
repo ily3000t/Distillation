@@ -1,0 +1,23 @@
+# Python
+/.venv/
+__pycache__/
+*.py[cod]
+/.pytest_cache/
+
+# Experiment outputs
+/runs/
+/outputs/
+/artifacts/
+/checkpoints/
+/logs/
+/wandb/
+/data/raw/
+/results/raw/
+/results/logs/
+/results/trajectories/
+/trajectories/
+*.log
+*.ckpt
+*.pt
+*.pth
+*.safetensors
