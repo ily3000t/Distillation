@@ -6,10 +6,10 @@ import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 
-from repro_common import ROOT, provenance, source, write_json
+from repro_common import ROOT, provenance, sha256, source, write_json
 
 
-def run_seed(cfg, checkout, directory, seed):
+def run_seed(cfg, checkout, directory, seed, teacher_run, students):
     sys.path.insert(0, str(checkout))
     import numpy as np
     import torch
@@ -58,8 +58,16 @@ def run_seed(cfg, checkout, directory, seed):
 
     methods = {"teacher": PPO, "td": TeacherDistill, "sd": StudentDistill,
                "ppd": ProximalPolicyDistillation}
+    if teacher_run:
+        shared = teacher_run / str(seed)
+        teacher = PPO.load(shared / "teacher.zip", device=cfg["device"])
+        teacher.policy.requires_grad_(False)
+        stats = VecNormalize.load(shared / "normalize.pkl", make_vec_env(cfg["env"], n_envs=1))
+        teacher_stats = (stats.obs_rms, stats.ret_rms)
+        stats.close()
     results = {}
-    for method, algorithm in methods.items():
+    for method in (students if teacher_run else ["teacher", *students]):
+        algorithm = methods[method]
         spec = cfg["teacher" if method == "teacher" else "student"]
         budget = spec["steps"]
         raw_env = make_vec_env(cfg["env"], n_envs=cfg["n_envs"], seed=seed)
@@ -109,6 +117,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--workers", type=int, default=5)
+    parser.add_argument("--teacher-run", help="Reuse saved teachers from a matching Hopper run")
+    parser.add_argument("--students", nargs="+", choices=["td", "sd", "ppd"],
+                        default=["td", "sd", "ppd"])
     parser.add_argument("--run", required=True, help="New directory name below runs/hopper")
     args = parser.parse_args()
     cfg = json.loads((ROOT / "configs/upstream/hopper.json").read_text())
@@ -119,11 +130,24 @@ def main():
     checkout = source(cfg)
     manifest = provenance(cfg, ["torch", "gymnasium", "stable-baselines3", "numpy",
                                 "mujoco", "imageio", "cloudpickle"])
+    teacher_run = None
+    if args.teacher_run:
+        teacher_run = ROOT / "runs/hopper" / args.teacher_run
+        prior = json.loads((teacher_run / "manifest.json").read_text())
+        if prior["config"] != cfg:
+            raise ValueError("Teacher configuration mismatch")
+        manifest["teacher_sha"] = prior["git_sha"]
+        manifest["input_sha256"] = {
+            f"{seed}/{name}": sha256(teacher_run / str(seed) / name)
+            for seed in cfg["seeds"] for name in ("teacher.zip", "normalize.pkl")
+        }
+    manifest["students"] = args.students
     directory = ROOT / "runs/hopper" / args.run
     directory.mkdir(parents=True)
     write_json(directory / "manifest.json", manifest)
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        futures = [pool.submit(run_seed, cfg, checkout, directory, seed) for seed in cfg["seeds"]]
+        futures = [pool.submit(run_seed, cfg, checkout, directory, seed, teacher_run, args.students)
+                   for seed in cfg["seeds"]]
         results = [job.result() for job in futures]
     means = {name: sum(r[name]["mean"] for r in results) / len(results) for name in results[0]}
     write_json(directory / "means.json", means)
