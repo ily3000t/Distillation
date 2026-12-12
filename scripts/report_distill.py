@@ -63,13 +63,17 @@ def group_metrics(group):
         raise ValueError("No complete paired scenarios")
     counts = Counter(r["outcome"] for r in group)
     failed = [r for r in group if r["outcome"] != "success"]
+    exit_timeouts = [r for r in failed if r["outcome"] == "timeout" and r["task"] == "B"
+                     and r["changes"] > 0 and r["final_lane"] == 0]
     metrics = {k: round(statistics.mean(r[k] for r in group), 6)
                for k in ("total_reward", "seconds", "mean_speed", "mean_abs_jerk", "min_ttc_s",
                          "requests", "changes", "invalid", "unfulfilled", "harsh_brake_steps")}
     return dict(n=len(group), success=counts["success"], miss=counts["miss"],
                 timeout=counts["timeout"], collision=counts["collision"], teleport=counts["teleport"],
                 failed_no_change=sum(r["changes"] == 0 for r in failed),
-                failed_no_request=sum(r["requests"] == 0 for r in failed), **metrics)
+                failed_no_request=sum(r["requests"] == 0 for r in failed),
+                exit_timeout_in_aux_lane=sum(r["final_edge"] == "weave" for r in exit_timeouts),
+                exit_timeout_on_exit=sum(r["final_edge"] == "exit" for r in exit_timeouts), **metrics)
 
 
 def comparisons(pilot, cfg):
