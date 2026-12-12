@@ -47,7 +47,9 @@ def run_seed(cfg, checkout, directory, seed):
                 return
             record = {"steps": steps, "seconds": round(time.monotonic() - self.start, 2)}
             if steps >= self.next_eval:
-                scores = evaluate(self.model, self.training_env, cfg["curve_episodes"])
+                # TeacherDistill temporarily swaps model.policy during collect_rollouts.
+                policy = self.model.student_policy if method == "td" else self.model.policy
+                scores = evaluate(policy, self.training_env, cfg["curve_episodes"])
                 record["eval_return"] = float(np.mean(scores))
                 self.next_eval += budget / 5
             with (folder / f"{method}.jsonl").open("a", encoding="utf-8") as log:
