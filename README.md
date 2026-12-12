@@ -10,3 +10,4 @@
 - [阶段 3.1–3.3 · 大、小 PPO 训练、配对试评与 CPU 推理开销](docs/ppo-pilot.md)
 - [阶段 3.4 · 教师预算、模型容量与师生组合选择](docs/capacity.md)
 - [阶段 3.5 · SUMO 蒸馏基线、配对试评与失败分析](docs/distillation.md)
+- [阶段 4.1 · Extreme 出口失败诊断与同状态动作重放](docs/exit-diagnosis.md)
