@@ -1,0 +1,17 @@
+{
+  "profile": "extreme",
+  "validation_start": 20200,
+  "traffic_seeds": 100,
+  "smoke_start": 503000,
+  "smoke_seeds": 3,
+  "tasks": ["A", "B"],
+  "probe_task": "B",
+  "drivers": ["ppd", "sd10"],
+  "references": ["teacher", "gap"],
+  "phases": ["before", "after"],
+  "durations": ["once", "phase"],
+  "slow_mps": 2.0,
+  "queue_leader_m": 15.0,
+  "high_confidence": 0.8,
+  "gap_proxy": {"offset_m": 3.0, "front_s": 0.9, "rear_s": 0.8, "closing_s": 1.0}
+}
