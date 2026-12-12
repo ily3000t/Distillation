@@ -9,6 +9,7 @@ from pathlib import Path
 from scripts.calibrate_weaving import summarize
 from scripts.report_weaving import START_FIELDS
 from scripts.repro_common import sha256, write_json
+from weaving.capacity import candidates, choose_pair
 
 
 def read_rows(path):
@@ -71,7 +72,8 @@ def paired(rows, cfg):
 
 def report(folder):
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
-    if manifest["config"]["stage"] != "ppo-evaluation" or "results" not in manifest:
+    stage = manifest["config"]["stage"]
+    if stage not in {"ppo-evaluation", "capacity-evaluation"} or "results" not in manifest:
         raise ValueError("Evaluation is incomplete")
     cfg = manifest["config"]["protocol"]
     path = folder / "selection.json"
@@ -81,7 +83,12 @@ def report(folder):
     labels = {f"{name}-{seed}" for name, seed in product(cfg["widths"], cfg["training_seeds"])}
     if set(selected) != labels:
         raise ValueError("Missing model")
-    candidates = range(cfg["checkpoint_every"], cfg["total_steps"] + 1, cfg["checkpoint_every"])
+    expected = []
+    if stage == "capacity-evaluation":
+        decision = folder / "decision.json"
+        if (sha256(decision) != manifest["decision_sha256"] or
+                choose_pair(cfg, selected) != json.loads(decision.read_text(encoding="utf-8"))):
+            raise ValueError("Inconsistent validation recommendation")
     validation = []
     final = {}
     for label, model in selected.items():
@@ -90,17 +97,23 @@ def report(folder):
         rows = read_rows(folder / label / "validation.jsonl")
         validation.extend(rows)
         scores = []
-        for step in candidates:
+        steps = (candidates(cfg, model["name"]) if stage == "capacity-evaluation" else
+                 range(cfg["checkpoint_every"], cfg["total_steps"] + 1, cfg["checkpoint_every"]))
+        expected.extend((label, step) for step in steps)
+        for step in steps:
             trial = [r for r in rows if r["checkpoint"] == step]
             counts = Counter(r["outcome"] for r in trial)
             scores.append((counts["success"], -counts["collision"],
                            statistics.mean(r["total_reward"] for r in trial), -step))
+        saved = [(s["success"], -s["collision"], s["mean_return"], -s["step"]) for s in model["scores"]]
+        if scores != saved or any(s["n"] != len(rows) // len(steps) for s in model["scores"]):
+            raise ValueError(f"Invalid validation curve: {label}")
         best = max(scores)
         if best != (model["selected"]["success"], -model["selected"]["collision"],
                     model["selected"]["mean_return"], -model["selected"]["step"]):
             raise ValueError(f"Incorrect validation choice: {label}")
         final[label] = -best[-1]
-    audit(validation, cfg, "validation", product(selected, candidates))
+    audit(validation, cfg, "validation", expected)
     final.update(dict.fromkeys(manifest["config"]["references"]))
     pilot = []
     for label in final:
