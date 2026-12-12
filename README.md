@@ -7,3 +7,4 @@
 - [研究路线图与基线选择](docs/research-roadmap.md)
 - [阶段 1 · Hopper 与 DAROM 上游复现](docs/upstream-reproduction.md)
 - [阶段 2 · SUMO 连续辅助车道、双任务环境与难度校准](docs/weaving.md)
+- [阶段 3.1–3.3 · 大、小 PPO 训练、配对试评与 CPU 推理开销](docs/ppo-pilot.md)
