@@ -83,13 +83,29 @@ def report(folder):
     labels = {f"{name}-{seed}" for name, seed in product(cfg["widths"], cfg["training_seeds"])}
     if set(selected) != labels:
         raise ValueError("Missing model")
-    expected = []
     if stage == "capacity-evaluation":
         decision = folder / "decision.json"
         if (sha256(decision) != manifest["decision_sha256"] or
                 choose_pair(cfg, selected) != json.loads(decision.read_text(encoding="utf-8"))):
             raise ValueError("Inconsistent validation recommendation")
-    validation = []
+    steps = {k: (candidates(cfg, m["name"]) if stage == "capacity-evaluation" else
+                 range(cfg["checkpoint_every"], cfg["total_steps"] + 1, cfg["checkpoint_every"]))
+             for k, m in selected.items()}
+    validation_n, final = audit_selection(folder, cfg, selected, steps)
+    final.update(dict.fromkeys(manifest["config"]["references"]))
+    pilot, failures = audit_pilot(folder, manifest, final)
+    excluded = excluded_blocks(pilot)
+    complete = [r for r in pilot if (r["profile"], r["seed"]) not in excluded]
+    return dict(validation_n=validation_n, pilot_n=len(pilot), selected=final,
+                not_started=[r for r in pilot if r["outcome"] == "not_started"],
+                excluded_blocks=sorted(excluded), paired_n=len(complete),
+                paired=paired(pilot, cfg), by_task=summarize(complete),
+                all_attempts_by_task=summarize(pilot), failures=failures)
+
+
+def audit_selection(folder, cfg, selected, steps_by_label):
+    """Recompute every validation ranking on matched pre-action states."""
+    expected, validation = [], []
     final = {}
     for label, model in selected.items():
         if sha256(folder / label / "actor.pt") != model["actor_sha256"]:
@@ -97,8 +113,7 @@ def report(folder):
         rows = read_rows(folder / label / "validation.jsonl")
         validation.extend(rows)
         scores = []
-        steps = (candidates(cfg, model["name"]) if stage == "capacity-evaluation" else
-                 range(cfg["checkpoint_every"], cfg["total_steps"] + 1, cfg["checkpoint_every"]))
+        steps = steps_by_label[label]
         expected.extend((label, step) for step in steps)
         for step in steps:
             trial = [r for r in rows if r["checkpoint"] == step]
@@ -114,7 +129,11 @@ def report(folder):
             raise ValueError(f"Incorrect validation choice: {label}")
         final[label] = -best[-1]
     audit(validation, cfg, "validation", expected)
-    final.update(dict.fromkeys(manifest["config"]["references"]))
+    return len(validation), final
+
+
+def audit_pilot(folder, manifest, final):
+    cfg = manifest["config"]["protocol"]
     pilot = []
     for label in final:
         rows = read_rows(folder / label / "pilot.jsonl")
@@ -131,13 +150,7 @@ def report(folder):
         actual = sum(r["outcome"] not in {"success", "not_started"} for r in pilot if r["policy"] == label)
         if sum(failures[label].values()) != actual:
             raise ValueError("Failure traces are incomplete")
-    excluded = excluded_blocks(pilot)
-    complete = [r for r in pilot if (r["profile"], r["seed"]) not in excluded]
-    return dict(validation_n=len(validation), pilot_n=len(pilot), selected=final,
-                not_started=[r for r in pilot if r["outcome"] == "not_started"],
-                excluded_blocks=sorted(excluded), paired_n=len(complete),
-                paired=paired(pilot, cfg), by_task=summarize(complete),
-                all_attempts_by_task=summarize(pilot), failures=dict(failures))
+    return pilot, dict(failures)
 
 
 if __name__ == "__main__":
