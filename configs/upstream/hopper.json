@@ -1,0 +1,20 @@
+{
+  "repository": "spiglerg/sb3_distill",
+  "revision": "e82ff6b10259aad6ccc12eba83bbbdba62fb31aa",
+  "env": "Hopper-v4",
+  "seeds": [100, 200, 300, 400, 500],
+  "eval_seed_offset": 10000,
+  "eval_episodes": 50,
+  "curve_episodes": 5,
+  "n_envs": 18,
+  "gamma": 0.995,
+  "gae_lambda": 0.9,
+  "learning_rate": 0.0003,
+  "teacher": {"steps": 10000000, "layers": [256, 256], "rollout": 256, "entropy": 0.01},
+  "student": {"steps": 2000000, "layers": [128, 64], "rollout": 5, "entropy": 0.0},
+  "ppo": {"batch_size": 512, "n_epochs": 4, "clip_range": 0.2},
+  "ppd": {"rollout": 64, "distill_lambda": 1.0, "kl_mode": "forward"},
+  "normalization": {"norm_obs": true, "norm_reward": true, "clip_obs": 10.0, "clip_reward": 10.0},
+  "device": "cpu",
+  "threads_per_worker": 1
+}
