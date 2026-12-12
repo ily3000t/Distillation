@@ -1,0 +1,17 @@
+{
+  "repository": "amin-tabrizian/DAROM",
+  "revision": "6dadb355a8a5dd3fc4ee092454a7b425d90afee4",
+  "model": "models/GRU-uniform-delay/GRU-uniform-delay_best.zip",
+  "model_sha256": "f3d8521eee9a10584a036ba8f2856381e41f86247df9cca2fc7399850242e13b",
+  "traffic": "hard",
+  "delay_mode": "uniform",
+  "max_delay": 20,
+  "mode": "all",
+  "safety_controller": true,
+  "deterministic": true,
+  "time_step": 0.1,
+  "seeds": [42, 43, 44],
+  "episodes": 500,
+  "device": "cpu",
+  "threads_per_worker": 1
+}
