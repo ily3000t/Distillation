@@ -56,3 +56,9 @@ $env:OPENBLAS_NUM_THREADS = '1'
 成功率为 99.93%，对照论文的 99.80%，差 0.13 个百分点。平均回报比论文的 179.68 高 0.26。平均速度为 29.30 m/s，论文为 29.53 m/s。有符号平均 jerk 为 −0.147 m/s³，论文为 −0.02 m/s³，舒适性统计存在差异。上游终止标签为 `Arrived` 时计入成功。唯一失败的回合种子为 420286，标签为 `Emergency Stopping`。 [论文表 III](https://arxiv.org/html/2403.11852v5)
 
 运行使用提交 `d17eaa95dbff007ae07da775bd6a17fc6c604cd0`，命令为 `python scripts/repro_darom.py --run hard-uniform-01`。实验环境为 Windows x64、Python 3.10.16、PyTorch 2.5.1、SB3 2.7.1、Gymnasium 1.2.2、NumPy 2.2.6、Cloudpickle 3.1.2、SUMO 与 libsumo 1.22.0。
+
+## 独立环境核对
+
+在提交 `2376bb1aa543b88f22bce25265ff93e5ff96f2c4` 上，使用全新 Python 3.10 虚拟环境安装 [固定依赖](../requirements-upstream.txt)。`python scripts/repro_darom.py --run isolated-hard` 复跑了相同的 1,500 个场景，三份逐回合 JSONL 与首轮逐字节一致。两次运行共用场景，汇总只计一次。`python scripts/repro_hopper.py --smoke --run isolated` 的 20 个最终回合得分也与原环境短程验证逐一一致。
+
+本机的 Windows 版 `eclipse-sumo==1.22.0` 安装包内部 WHEEL 标签为 `cp38-cp38-win_amd64`，因此 `pip check` 在 Python 3.10 下报告平台兼容性警告。实际加载的仿真器报告 SUMO 1.22.0，以上独立验证均通过。
