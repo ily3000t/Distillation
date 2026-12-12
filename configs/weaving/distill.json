@@ -1,0 +1,23 @@
+{
+  "teacher": "small",
+  "student": "w16",
+  "validation_start": 20100,
+  "pilot_start": 30200,
+  "pilot_profiles": ["hard", "extreme"],
+  "pilot_seeds": 50,
+  "distill_batch": 64,
+  "pure_entropy": 0.0,
+  "kl_mode": "forward",
+  "distill_lambda": 1.0,
+  "methods": {
+    "td": {"driver": "teacher", "repeats": 1},
+    "sd": {"driver": "student", "repeats": 1},
+    "ppd": {"driver": "student", "repeats": 1},
+    "td10": {"driver": "teacher", "repeats": 10},
+    "sd10": {"driver": "student", "repeats": 10}
+  },
+  "upstream": {
+    "repository": "spiglerg/sb3_distill",
+    "revision": "e82ff6b10259aad6ccc12eba83bbbdba62fb31aa"
+  }
+}
