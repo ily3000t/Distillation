@@ -11,3 +11,4 @@
 - [阶段 3.4 · 教师预算、模型容量与师生组合选择](docs/capacity.md)
 - [阶段 3.5 · SUMO 蒸馏基线、配对试评与失败分析](docs/distillation.md)
 - [阶段 4.1 · Extreme 出口失败诊断与同状态动作重放](docs/exit-diagnosis.md)
+- [阶段 4.2 · 换道前的纵向辅助蒸馏与独立驾驶评估](docs/auxiliary.md)
