@@ -7,10 +7,11 @@ from pathlib import Path
 
 from scripts.evaluate_distill import REFERENCES, training
 from scripts.report_capacity import paired_results, write_table
-from scripts.report_ppo import audit_pilot, audit_selection, excluded_blocks
+from scripts.report_ppo import audit_pilot, audit_selection, excluded_blocks, read_rows
 from scripts.repro_common import provenance, sha256, write_json
 from weaving.capacity import candidates, extension_stream
 from weaving.distillation import read
+from weaving.observations import ACTIONS
 from weaving.protocol import fixed_config
 
 
@@ -88,6 +89,53 @@ def comparisons(pilot, cfg):
     return pairs
 
 
+def review_failure(row, trace):
+    """Read the attempted direction from recorded actions, keeping invalid commands separate."""
+    toward = 1 if row["task"] == "A" else -1
+    requested = [s for s in trace if not s["invalid"] and ACTIONS[s["action"]][1]]
+    if len(requested) != row["requests"] or not trace:
+        raise ValueError("Inconsistent failure trace")
+    attempts = [s for s in requested if ACTIONS[s["action"]][1] == toward]
+    if row["changes"]:
+        category = "changed"
+    elif attempts:
+        category = "requested_without_change"
+    else:
+        category = "no_target_request"
+    return category, (attempts[0]["remaining"] if attempts else None)
+
+
+def failure_table(folder, cfg, pilot):
+    teacher = cfg["distill"]["teacher"]
+    solved = {(label, r["profile"], r["task"], r["seed"])
+              for label, records in pilot.items() for r in records if r["outcome"] == "success"}
+    result = []
+    for method, seed in product(cfg["distill"]["methods"], cfg["training_seeds"]):
+        label = f"{method}-{seed}"
+        traces = {(r["profile"], r["task"], r["seed"], r["outcome"]): r["trace"]
+                  for r in read_rows(folder / label / "failures.jsonl")}
+        for p, task in product(cfg["pilot"]["profiles"], cfg["tasks"]):
+            failed = [r for r in pilot[label] if r["profile"] == p and r["task"] == task
+                      and r["outcome"] != "success"]
+            counts = Counter()
+            distances = []
+            for r in failed:
+                trace = traces[p, task, r["seed"], r["outcome"]]
+                category, first = review_failure(r, trace)
+                counts[category] += 1
+                if category == "requested_without_change":
+                    distances.append(first)
+            def rescued(key):
+                return sum((key, p, task, r["seed"]) in solved for r in failed)
+            result.append(dict(model=method, seed=seed, profile=p, task=task, failed=len(failed),
+                               no_target_request=counts["no_target_request"],
+                               requested_without_change=len(distances), changed=counts["changed"],
+                               first_target_median_m=round(statistics.median(distances), 2) if distances else None,
+                               first_target_last_50m=sum(x <= 50 for x in distances),
+                               teacher_succeeded=rescued(f"{teacher}-{seed}"), gap_succeeded=rescued("gap")))
+    return result
+
+
 def tables(folder, latency=None):
     meta, source, selected, speed, controls = checked_inputs(folder, latency)
     cfg = meta["config"]["protocol"]
@@ -127,7 +175,8 @@ def tables(folder, latency=None):
     summary = dict(validation_n=validation_n, pilot_n=len(rows), paired_n=len(complete), selected=final,
                    not_started=[r for r in rows if r["outcome"] == "not_started"],
                    excluded_blocks=sorted(excluded), failures=failures)
-    return summary, dict(validation=curves, pilot=results, budgets=budgets, contrasts=comparisons(pilot, cfg))
+    return summary, dict(validation=curves, pilot=results, budgets=budgets,
+                         contrasts=comparisons(pilot, cfg), failures=failure_table(folder, cfg, pilot))
 
 
 def main():
