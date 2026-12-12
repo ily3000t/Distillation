@@ -32,12 +32,16 @@ class DistillationReportTest(unittest.TestCase):
             comparisons(pilot, cfg)
 
     def test_distinguishes_request_and_execution(self):
-        base = dict(total_reward=0, seconds=1, mean_speed=10, mean_abs_jerk=0, min_ttc_s=10,
+        base = dict(task="B", total_reward=0, seconds=1, mean_speed=10, mean_abs_jerk=0, min_ttc_s=10,
                     requests=0, changes=0, invalid=0, unfulfilled=0, harsh_brake_steps=0)
         data = [dict(base, outcome="success"), dict(base, outcome="miss"),
                 dict(base, outcome="timeout", requests=4, unfulfilled=4)]
         result = group_metrics(data)
         self.assertEqual(result["failed_no_change"], 2)
         self.assertEqual(result["failed_no_request"], 1)
+        timed = dict(base, outcome="timeout", requests=1, changes=1, final_lane=0, final_edge="weave")
+        result = group_metrics([timed, dict(timed, final_edge="exit"), dict(timed, final_lane=2)])
+        self.assertEqual(result["exit_timeout_in_aux_lane"], 1)
+        self.assertEqual(result["exit_timeout_on_exit"], 1)
         with self.assertRaises(ValueError):
             group_metrics([])
