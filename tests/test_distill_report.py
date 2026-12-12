@@ -1,10 +1,22 @@
 import unittest
 
-from scripts.report_distill import comparisons, group_metrics
+from scripts.report_distill import comparisons, group_metrics, review_failure
 from weaving.distillation import distill_config
 
 
 class DistillationReportTest(unittest.TestCase):
+    def test_first_valid_request_depends_on_route(self):
+        trace = [dict(action=8, remaining=180, invalid=True),
+                 dict(action=6, remaining=150, invalid=False),
+                 dict(action=8, remaining=45, invalid=False)]
+        row = dict(task="A", changes=0, requests=2)
+        self.assertEqual(review_failure(row, trace), ("requested_without_change", 45))
+        self.assertEqual(review_failure(dict(row, task="B"), trace), ("requested_without_change", 150))
+        self.assertEqual(review_failure(dict(row, requests=1), trace[:2]), ("no_target_request", None))
+        self.assertEqual(review_failure(dict(row, changes=1), trace)[0], "changed")
+        with self.assertRaises(ValueError):
+            review_failure(row, trace[:1])
+
     def test_task_effects_can_cancel(self):
         cfg = distill_config(smoke=True)
         pilot = {f"{name}-11": [dict(profile=p, task=t, seed=s,
