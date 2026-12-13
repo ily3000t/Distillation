@@ -7,7 +7,8 @@ from scripts.report_audit import shared, stages, verify
 def fixture(outcome, events, last="success"):
     return dict(profile="extreme", task="B", policy="gap", seed=30304, events=events,
                 original=dict(outcome=outcome, total_reward=0, seconds=45, start_hash="s", requests=0,
-                              inserted={}, scheduled={}, start_s=110, vehicles_at_start=20, halted_at_start=1),
+                              inserted={}, scheduled={}, start_s=110, vehicles_at_start=20, halted_at_start=1,
+                              final_lane=0),
                 counts={}, rewards={}, last=last, seconds=50, beyond_schedule=False)
 
 
@@ -23,6 +24,8 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(s["after_lane_timeout_pct"], 33.33333)
         self.assertEqual(s["timeout_given_lane_pct"], 50)
         self.assertEqual(s["recovered_lane"], 1)
+        self.assertEqual(s["off_target_timeout"], 0)
+        self.assertEqual(s["teleport90"], 0)
         self.assertEqual(s["sr45"], s["complete_pct"])
         self.assertEqual(shared([late, missed])["none45"], 1)
         self.assertEqual(shared([late, missed])["none60"], 0)

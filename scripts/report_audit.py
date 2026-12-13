@@ -73,6 +73,11 @@ def stages(rows):
                   recovered_by50s=sum(reached(r, "50", 50) for r in timeouts),
                   timeout90=sum(r["last"] == "timeout" for r in valid),
                   miss90=sum(r["last"] == "miss" for r in valid),
+                  teleport90=sum(r["last"] == "teleport" for r in valid),
+                  collision90=sum(r["last"] == "collision" for r in valid),
+                  early_timeout=sum(reached(r, "lane", 10) for r in timeouts),
+                  off_target_timeout=sum((r["original"]["final_lane"] > 0) != (r["task"] == "A")
+                                         for r in late),
                   schedule_exceeded=sum(r["beyond_schedule"] for r in valid),
                   delay_after_lane_s=avg([r["original"]["seconds"]-r["events"]["lane"] for r in entered]))
     for t in TIMES:
@@ -103,6 +108,8 @@ def behavior(rows):
                 short=c["short"], overlap=c["overlap"], conflict=c["conflict"],
                 clear_here=c["conflict_clear_here"], risk_zero=c["conflict_zero"],
                 steps=c["decisions"], queue=c["queued"], post=c["post"], queue_after=c["queued_after"],
+                any_queue=sum(bool(r["counts"].get("queued")) for r in rows),
+                any_queue_after=sum(bool(r["counts"].get("queued_after")) for r in rows),
                 slow=c["slow"], harsh=sum(r["original"]["harsh_brake_steps"] for r in rows),
                 emergency=sum(r["original"]["emergency_stops"] for r in rows))
 
@@ -175,6 +182,8 @@ def summarize(rows, cfg):
     for (p, t), group in traffic.items():
         tables["traffic"].append(dict(profile=p, task=t, drivers=len({r["policy"] for r in group}),
                                       **shared(group)))
+    passed = {(p, t, r["seed"]) for (p, t), group in traffic.items()
+              for r in group if outcome(r) == "success"}
     for (p, t, m), group in groups.items():
         base = dict(profile=p, task=t, model=m)
         tables["stages"].append(dict(base, **stages(group)))
@@ -188,7 +197,9 @@ def summarize(rows, cfg):
                            success=[r for r in valid if outcome(r) == "success"])
         for label, subset in subsets.items():
             if subset:
-                tables["behavior"].append(dict(base, subset=label, **behavior(subset)))
+                other = sum((p, t, r["seed"]) in passed and outcome(r) != "success" for r in subset)
+                tables["behavior"].append(dict(base, subset=label, failures_with_passing_peer=other,
+                                               **behavior(subset)))
         for phase in ("pre_rewards", "rewards"):
             parts = {k: avg([r[phase].get(k, 0) for r in valid]) for k in REWARD}
             tables["rewards"].append(dict(base, phase=phase, **parts,
