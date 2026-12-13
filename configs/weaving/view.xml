@@ -3,7 +3,7 @@
     <scheme name="Weaving">
         <background backgroundColor="238,243,248" showGrid="0"/>
         <vehicles vehicleMode="0" vehicleQuality="2" showBlinker="1"/>
-        <pois poi_exaggeration="0" poiType_show="1" poiType_size="80"
+        <pois poi_minSize="0" poi_exaggeration="1" poiType_show="1" poiType_size="105"
               poiType_color="16,44,70" poiType_constantSize="1"/>
     </scheme>
 </viewsettings>

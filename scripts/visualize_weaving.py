@@ -53,7 +53,7 @@ class Display:
             sim.gui.trackVehicle(self.view, "ego")
             sim.gui.setZoom(self.view, 850)
         for key in ("driver", "state", "decision"):
-            sim.poi.add(key, 0, 0, (0, 0, 0, 0), layer=100)
+            sim.poi.add(key, 0, 0, (238, 243, 248, 255), layer=100, width=.2, height=.2)
         sim.play(args.speed)
 
     def update(self, state, decision):
@@ -97,13 +97,14 @@ def run(args):
                 accel, delta = ACTIONS[choice]
                 edge, lane, x = env._position()
                 t = env.ticks * DT
-                state = (f"{t:.1f} s  |  {edge} L{lane}  |  {obs[0]*35:.1f} m/s  |  "
-                         f"{env.length-x:.0f} m to split")
+                remaining = (f"{env.length-x:.0f} m to split" if edge == "weave"
+                             else f"{x-env.length:.0f} m past split")
+                state = f"{t:.1f} s  |  {edge} L{lane}  |  {obs[0]*35:.1f} m/s  |  {remaining}"
                 decision = f"a {accel:+d}  lane {delta:+d}  |  prev {previous}  |  return {env.total_reward:.2f}"
                 if display:
                     display.update(state, decision)
                     if args.snapshot and not env.ticks:
-                        env.sim.gui.screenshot(display.view, str(folder / "view.png"))
+                        env.sim.gui.screenshot(display.view, str(folder / "view.png"), 1200, 600)
                 print(state, decision, flush=True)
                 obs, reward, term, trunc, info = env.step(choice)
                 digest.update(bytes([choice]))
