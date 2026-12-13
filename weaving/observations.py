@@ -26,7 +26,7 @@ def allowed(edge, lane, delta, cooldown):
     return delta == 0 or (edge == "weave" and not cooldown and 0 <= lane + delta <= 3)
 
 
-def observe(length, task, elapsed, cooldown, previous):
+def observe(length, task, elapsed, cooldown, previous, *, sim=sim):
     v = sim.vehicle
     edge = v.getRoadID("ego")
     lane, x = coordinates(edge, v.getLaneIndex("ego"), v.getLanePosition("ego"), length)
