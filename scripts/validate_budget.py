@@ -15,8 +15,8 @@ from torch.utils.tensorboard import SummaryWriter
 
 from scripts.budget_store import completed, lines, point, publish, read, verify
 from scripts.report_weaving import START_FIELDS
-from scripts.repro_common import sha256, write_json
-from scripts.train_budget import check_target, exclusive, invocation, run_dir
+from scripts.repro_common import write_json
+from scripts.train_budget import check_target, exclusive, invocation, run_dir, source_hash
 from weaving.budget import drivers, grid, metrics
 from weaving.budget_env import BudgetEnv
 from weaving.deployment import greedy, load_actor
@@ -163,7 +163,7 @@ def main():
     with exclusive(folder, "validation"):
         cfg = invocation(folder, "validation", args)
         source = folder / "validator.json"
-        code = {p: sha256(Path(__file__).with_name(p))
+        code = {p: source_hash(Path(__file__).with_name(p))
                 for p in ("validate_budget.py", "report_weaving.py")}
         if source.exists() and read(source) != code:
             raise ValueError("Validator source changed")

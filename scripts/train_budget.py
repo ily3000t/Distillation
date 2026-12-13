@@ -1,5 +1,6 @@
 """Train a fresh continuous sweep or continue every arm from its last complete update."""
 import argparse
+import hashlib
 import multiprocessing
 import os
 import re
@@ -50,8 +51,13 @@ def run_dir(name):
     return ROOT_RUNS / name
 
 
+def source_hash(path):
+    # A Windows merge can check out the same Git blob with CRLF.
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 def fingerprint(folder):
-    return dict(code={p: sha256(ROOT / p) for p in SOURCES},
+    return dict(code={p: source_hash(ROOT / p) for p in SOURCES},
                 networks={p.parent.name: sha256(p) for p in folder.glob("*/road.net.xml")},
                 simulator=list(sim.getVersion()), versions={p: version(p) for p in PACKAGES},
                 netconvert=subprocess.check_output(["netconvert", "--version"], text=True).splitlines()[0])

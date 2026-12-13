@@ -7,11 +7,22 @@ from torch.utils.tensorboard import SummaryWriter
 
 from scripts.budget_store import lines
 from scripts.repro_common import write_json
+from scripts.train_budget import source_hash
 from scripts.validate_budget import log_metrics, match, panel_data
 from weaving.budget import grid, plan
 
 
 class PairedValidation(unittest.TestCase):
+    def test_source_hash_across_checkouts(self):
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as name:
+            path = Path(name) / "sample.py"
+            path.write_bytes(b"v=1\n")
+            digest = source_hash(path)
+            path.write_bytes(b"v=1\r\n")
+            self.assertEqual(source_hash(path), digest)
+            path.write_bytes(b"v=2\r\n")
+            self.assertNotEqual(source_hash(path), digest)
+
     def test_panel_identity_and_coverage(self):
         cfg = plan(True)
         rows = [dict(panel=p, profile=f, task=t, seed=s, outcome="not_started")
