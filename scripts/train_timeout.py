@@ -33,17 +33,20 @@ class FiniteTrainingEnv(TrainingEnv):
 
 class TimeoutUpdates(SaveUpdates):
     """Read the current critic on terminal observations, never modify rewards or RNG."""
+    expected_truncation = False
+
     def _on_step(self):
         info = self.locals["infos"][0]
         if info.get("result", {}).get("outcome") == "timeout":
-            if info["TimeLimit.truncated"] or not self.locals["dones"][0]:
-                raise ValueError("Finite timeout was not terminated")
+            if bool(info["TimeLimit.truncated"]) != self.expected_truncation or not self.locals["dones"][0]:
+                raise ValueError("Unexpected timeout flags")
             policy = self.model.policy
             with torch.no_grad():
                 x = policy.obs_to_tensor(info["terminal_observation"])[0]
                 v = policy.predict_values(x).item()
             row = dict(step=self.num_timesteps, seed=info["result"]["seed"], value=v,
-                       raw=float(self.locals["rewards"][0]), omitted=self.model.gamma*v)
+                       raw=float(self.locals["rewards"][0]))
+            row["applied" if self.expected_truncation else "omitted"] = self.model.gamma*v
             with (self.folder / "timeout.jsonl").open("a", encoding="utf-8") as file:
                 print(json.dumps(row, allow_nan=False), file=file)
         return True
