@@ -1,0 +1,7 @@
+profile,task,end,n,queued,moving,slow_brake,slow_other,entered,on_road,median_progress_m
+extreme,A,teleport,10,0,0,10,0,0,0,0.0
+extreme,A,timeout,12,1,4,3,4,6,0,4.87
+extreme,B,timeout,88,12,45,15,16,68,16,24.675
+extreme,B,teleport,1,0,0,1,0,0,0,0.0
+flow,B,timeout,3,0,2,0,1,3,1,88.261
+share,B,timeout,3,1,1,0,1,3,0,16.142
