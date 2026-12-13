@@ -1,0 +1,12 @@
+{
+  "arms": {"truncated": [16, 32, 64, 112, 256], "terminated": [16, 112]},
+  "budgets": [65536, 131072, 262144],
+  "checkpoint_every": 8192,
+  "profiles": ["hard", "extreme"],
+  "panels": {"dense": [20400, 20416], "confirm": [20500, 20600]},
+  "smoke": {
+    "budgets": [256, 512, 768],
+    "checkpoint_every": 256,
+    "panels": {"dense": [506000, 506002], "confirm": [507000, 507002]}
+  }
+}
