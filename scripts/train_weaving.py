@@ -88,7 +88,7 @@ class SaveUpdates(BaseCallback):
             print(self.folder.name, steps, progress["seconds"], dict(self.raw_env.counts), flush=True)
 
 
-def train_one(job):
+def train_one(job, *, env_class=TrainingEnv, callback_class=SaveUpdates):
     folder, cfg, name, seed = job
     torch.set_num_threads(cfg["threads"])
     torch.use_deterministic_algorithms(True)
@@ -96,7 +96,7 @@ def train_one(job):
     out.mkdir()
     width = cfg["widths"][name]
     with (out / "train.jsonl").open("x", encoding="utf-8") as stream:
-        env = TrainingEnv(folder, training_stream(cfg, seed), stream)
+        env = env_class(folder, training_stream(cfg, seed), stream)
         try:
             model = PPO("MlpPolicy", env, device=cfg["device"], seed=seed,
                         policy_kwargs=dict(net_arch=dict(pi=[width, width], vf=[width, width]),
@@ -105,7 +105,7 @@ def train_one(job):
             actor = (model.policy.mlp_extractor.policy_net, model.policy.action_net)
             if sum(p.numel() for layer in actor for p in layer.parameters()) != actor_parameters(width):
                 raise RuntimeError("Unexpected actor architecture")
-            callback = SaveUpdates(out, cfg, env)
+            callback = callback_class(out, cfg, env)
             model.learn(total_timesteps=cfg["total_steps"], callback=callback)
             if model.num_timesteps != cfg["total_steps"] or not all(
                     torch.isfinite(p).all() for p in model.policy.parameters()):

@@ -1,0 +1,17 @@
+{
+  "widths": {"w16": 16, "small": 112},
+  "training_seeds": [11, 22, 33],
+  "steps": 65536,
+  "checkpoint_every": 16384,
+  "reference": "truncated",
+  "treatment": "terminated",
+  "primary": "fixed",
+  "secondary": "hard_selected",
+  "validation_start": 20100,
+  "validation_size": 32,
+  "pilot_start": 30400,
+  "pilot_size": 100,
+  "profiles": ["hard", "extreme"],
+  "tasks": ["A", "B"],
+  "bootstrap": {"seed": 4301, "draws": 10000, "unit": "traffic seed"}
+}
