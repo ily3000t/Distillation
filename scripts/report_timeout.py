@@ -30,6 +30,8 @@ def rates(rows):
         raise ValueError("Invalid stages")
     return dict(n=n, success=counts["success"], lane_pct=pct(lane, n), weave_pct=pct(weave, n),
                 success_pct=pct(counts["success"], n), timeout=counts["timeout"], miss=counts["miss"],
+                no_valid_request=sum(r["requests"] == 0 for r in rows),
+                missed_without_request=sum(r["outcome"] == "miss" and r["requests"] == 0 for r in rows),
                 collision=counts["collision"], teleport=counts["teleport"],
                 harsh=sum(r["harsh_brake_steps"] for r in rows),
                 mean_return=round(statistics.mean(r["total_reward"] for r in rows), 6))
@@ -120,7 +122,10 @@ def curves(folder, cfg, refs, choices):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("folder", type=Path)
-    folder = p.parse_args().folder.resolve()
+    p.add_argument("--out", type=Path, help="Fresh output directory for a new analysis of frozen results")
+    args = p.parse_args()
+    folder = args.folder.resolve()
+    out = args.out or folder
     m = read(folder / "manifest.json")
     c = m["config"]
     trained = folder.parent / c["trained"]
@@ -136,12 +141,14 @@ def main():
     audit(pilot, c["protocol"], "pilot", unique_steps(choices))
     drivers, effects, excluded = comparisons(pilot, choices, c["protocol"]["pilot"]["seeds"])
     summaries, learning = curves(folder, cfg, refs, choices)
+    if args.out:
+        out.mkdir(parents=True, exist_ok=False)
     meta.update(excluded_seed_blocks=excluded, tables={})
     for name, rows in (("drivers", drivers), ("effects", effects), ("curves", learning), ("exposure", summaries)):
-        target = folder / (name + ".csv")
+        target = out / (name + ".csv")
         write_table(target, rows)
         meta["tables"][name] = sha256(target)
-    write_json(folder / "report_manifest.json", meta)
+    write_json(out / "report_manifest.json", meta)
     print("Excluded", excluded, "contrasts", len(effects))
 
 

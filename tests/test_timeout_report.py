@@ -25,3 +25,9 @@ class PairedTest(unittest.TestCase):
             rates([dict(outcome="success", events={})])
         with self.assertRaises(ValueError):
             rates([dict(outcome="not_started")])
+
+    def test_missing_request_is_distinct_from_rejected_attempt(self):
+        base = dict(events={}, harsh_brake_steps=0, total_reward=-8)
+        r = rates([dict(base, outcome="miss", requests=0), dict(base, outcome="timeout", requests=0),
+                   dict(base, outcome="miss", requests=3)])
+        self.assertEqual((r["miss"], r["no_valid_request"], r["missed_without_request"]), (2, 2, 1))
