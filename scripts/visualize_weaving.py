@@ -48,7 +48,7 @@ class Display:
         sim = env.sim
         self.view = sim.gui.getIDList()[0]
         sim.vehicle.setColor("ego", (255, 56, 30, 255))
-        sim.gui.setBoundary(self.view, -45, -50, env.length + 95, 40)
+        sim.gui.setBoundary(self.view, -60, -60, env.length + 100, 50)
         if args.track:
             sim.gui.trackVehicle(self.view, "ego")
             sim.gui.setZoom(self.view, 850)
@@ -59,8 +59,11 @@ class Display:
     def update(self, state, decision):
         sim, a = self.env.sim, self.args
         x = sim.vehicle.getPosition("ego")[0] if a.track else self.env.length / 2
-        label = f"{a.model}  |  {a.profile} {a.task}  |  traffic {a.traffic_seed}"
-        for key, y, text in (("driver", 13, label), ("state", 6, state), ("decision", -22, decision)):
+        name = a.model if a.model in POLICIES else f"{a.model}-{a.train_seed}"
+        label = f"{name}  |  {a.profile} {a.task}  |  traffic {a.traffic_seed}"
+        spacing = 8 if a.track else (self.env.length + 160) / 21
+        for key, y, text in (("driver", 2*spacing, label), ("state", spacing, state),
+                             ("decision", -18-spacing, decision)):
             sim.poi.setPosition(key, x, y)
             sim.poi.setType(key, text)
 
@@ -117,7 +120,8 @@ def run(args):
                 if term or trunc:
                     result = meta["result"] = info["result"]
                     meta["trace_sha256"] = digest.hexdigest()
-                    print(result["outcome"], result["seconds"], meta["trace_sha256"], flush=True)
+                    print(result["outcome"], result["seconds"], result["total_reward"],
+                          meta["trace_sha256"], flush=True)
                     if args.hold:
                         input("Press Enter to close SUMO-GUI...")
                     break
