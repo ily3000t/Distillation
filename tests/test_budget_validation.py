@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
 from torch.utils.tensorboard import SummaryWriter
@@ -8,11 +9,16 @@ from torch.utils.tensorboard import SummaryWriter
 from scripts.budget_store import lines
 from scripts.repro_common import write_json
 from scripts.train_budget import source_hash
-from scripts.validate_budget import log_metrics, match, panel_data
+from scripts.validate_budget import log_metrics, match, panel_data, publish_status
 from weaving.budget import grid, plan
 
 
 class PairedValidation(unittest.TestCase):
+    def test_live_status_reader(self):
+        with patch("scripts.validate_budget.write_json", side_effect=[PermissionError, None]) as put:
+            publish_status(Path("."), {"attempts": 0})
+            self.assertEqual(put.call_count, 2)
+
     def test_source_hash_across_checkouts(self):
         with tempfile.TemporaryDirectory(dir=Path.cwd()) as name:
             path = Path(name) / "sample.py"

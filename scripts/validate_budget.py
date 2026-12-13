@@ -92,6 +92,18 @@ def log_metrics(writer, kind, dest, step):
     writer.flush()
 
 
+def publish_status(folder, status):
+    # A concurrent Windows reader can temporarily deny replace access.
+    for retry in range(8):
+        try:
+            write_json(folder / "status.json", status)
+            return
+        except PermissionError:
+            if retry == 7:
+                raise
+            time.sleep(.04 * 2**retry)
+
+
 def monitor(folder, cfg, until, workers, watch):
     every = cfg["checkpoint_every"]
     labels = drivers(cfg)
@@ -142,7 +154,7 @@ def monitor(folder, cfg, until, workers, watch):
                 status = dict(utc=datetime.now(timezone.utc).isoformat(), target=until, trained=train_pos,
                               validated=val_pos, attempts=count, paired_through=min(val_pos.values()),
                               signatures=signatures, complete=min(val_pos.values()) == until)
-                write_json(folder / "status.json", status)
+                publish_status(folder, status)
             if not jobs and (not watch or min(val_pos.values()) == until):
                 return
             if time.monotonic() - last_change > 3600:
