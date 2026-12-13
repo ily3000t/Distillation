@@ -22,7 +22,8 @@ def render(source, out, audit=False):
     fig, axes = axes_grid(["Training return", "Hard validation success", "Fixed at 65,536 decisions",
                            "Hard-selected checkpoint"], 2)
     fig.subplots_adjust(left=.136, right=.98, bottom=.142, top=.858, wspace=.40, hspace=.66)
-    limit = 5*np.ceil((max(abs(float(r[k])) for r in effects for k in ("low", "high"))+1)/5)
+    low = 5*np.floor((min(0, min(float(r["low"]) for r in effects))-2)/5)
+    high = 5*np.ceil((max(0, max(float(r["high"]) for r in effects))+2)/5)
     for i, (width, color, marker) in enumerate((("16", BLUE, "o"), ("112", ORANGE, "s"))):
         for j, (phase, metric) in enumerate((("training", "mean_return"), ("validation", "success_pct"))):
             ax = axes[j]
@@ -41,7 +42,7 @@ def render(source, out, audit=False):
             ax.set_xlabel("PPO decisions (×1,024)")
             ax.set_ylabel("Mean return" if j == 0 else "Success (%)")
             if j == 1:
-                ax.set_ylim(0, 104)
+                ax.set_ylim(-3, 104)
         for ax, endpoint in zip(axes[2:], ("fixed", "hard_selected")):
             ax.yaxis.grid(False)
             if not i:
@@ -55,7 +56,7 @@ def render(source, out, audit=False):
                     raise ValueError("Inconsistent paired interval")
                 ax.errorbar(mid, k+(i-.5)*.32, xerr=[[mid-lo], [hi-mid]], color=color, fmt=marker,
                             ms=3.4, elinewidth=.85, capsize=1.6, capthick=.75)
-            ax.set_xlim(-limit, limit)
+            ax.set_xlim(low, high)
             ax.set_ylim(4.53, -.53)
             ax.set_yticks(range(5), ["Hard A", "Hard B", "Extreme A", "Extreme B", "Overall"])
             ax.tick_params(axis="y", length=0)
