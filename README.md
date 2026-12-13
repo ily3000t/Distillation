@@ -16,3 +16,4 @@
 - [阶段 4.2 诊断审计 · 分阶段成功率、超时、间隙与交通需求](docs/audit.md)
 - [阶段 4.3 · PPO 超时语义、独立试评和早期换道行为](docs/timeout.md)
 - [阶段 4.3.1 · 历史 PPO 学习曲线、任务差异与种子稳定性](docs/ppo-history.md)
+- [阶段 4.3.2–4.3.3 · 连续训练、密集验证与教师优势](docs/budget.md) · [运行与续训指南](docs/budget-run.md)
