@@ -1,0 +1,16 @@
+{
+  "deadlines": [30, 45, 60, 75, 90],
+  "distances": [0, 10, 25, 50],
+  "target_ttc_s": 3,
+  "pilot_profiles": ["hard", "extreme"],
+  "additional_profiles": ["easy", "medium", "L500"],
+  "sensitivity": {
+    "flow": {"main_per_lane": 1600, "ramp": 800},
+    "share": {"exit_fraction": 0.3},
+    "both": {"main_per_lane": 1600, "ramp": 800, "exit_fraction": 0.3}
+  },
+  "extra_drivers": ["ppd", "ppd_accel", "gap"],
+  "smoke_seeds": [30304, 30310, 30347],
+  "bootstrap_probe": {"profile": "extreme", "task": "B", "traffic_seed": 30304,
+                      "model": "ppd", "training_seed": 11, "critic": 5.0}
+}
