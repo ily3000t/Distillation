@@ -122,7 +122,8 @@ def main():
     m["versions"].update({k: version(k) for k in ("torch", "stable-baselines3", "cloudpickle")})
     for k in ("python", "platform", "versions", "config"):
         if k == "config":
-            if any(m[k][f] != old[k][f] for f in ("control", "demand", "road", "actions")):
+            serialized = json.loads(json.dumps(m[k]))
+            if any(serialized[f] != old[k][f] for f in ("control", "demand", "road", "actions")):
                 raise ValueError("Changed environment")
         elif k == "versions":
             if any(old[k][p] != v for p, v in m[k].items()):
