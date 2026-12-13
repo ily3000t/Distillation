@@ -23,7 +23,8 @@ class ApproachFailure(RuntimeError):
 class WeavingEnv(gym.Env):
     metadata = {"render_modes": []}
 
-    def __init__(self, folder, profile="medium", task="A"):
+    def __init__(self, folder, profile="medium", task="A", *, simulator=sim):
+        self.sim = simulator
         self.folder = Path(folder)
         self.profile = profile
         self.task = task
@@ -34,16 +35,17 @@ class WeavingEnv(gym.Env):
 
     def close(self):
         if self.active:
-            if sim.isLoaded():
-                sim.close()
+            if self.sim.isLoaded():
+                self.sim.close()
             self.active = False
         self.done = True
 
     def reset(self, *, seed=None, options=None):
+        sim = self.sim
         super().reset(seed=seed)
         self.close()
         if sim.isLoaded():
-            raise RuntimeError("Use one libsumo environment per process")
+            raise RuntimeError("Use one active environment per simulator")
         options = options or {}
         case = scenario(options.get("profile", self.profile))
         self.goal = options.get("task", self.task)
@@ -81,6 +83,7 @@ class WeavingEnv(gym.Env):
             raise
 
     def _advance(self):
+        sim = self.sim
         sim.simulationStep()
         s = sim.simulation
         departed = s.getDepartedIDList()
@@ -96,6 +99,7 @@ class WeavingEnv(gym.Env):
         return None, departed
 
     def _approach(self, horizon):
+        sim = self.sim
         launched = False
         while sim.simulation.getTime() < horizon:
             failure, departed = self._advance()
@@ -118,12 +122,13 @@ class WeavingEnv(gym.Env):
         raise ApproachFailure("approach_timeout" if launched else "insertion_timeout")
 
     def _position(self):
-        v = sim.vehicle
+        v = self.sim.vehicle
         road = v.getRoadID("ego")
         return (road, *coordinates(road, v.getLaneIndex("ego"), v.getLanePosition("ego"), self.length))
 
     def _sense(self):
-        state, ttc = observe(self.length, self.goal, self.ticks * DT, self.cooldown, self.previous)
+        state, ttc = observe(self.length, self.goal, self.ticks * DT, self.cooldown, self.previous,
+                             sim=self.sim)
         self.stats["min_ttc_s"] = min(self.stats["min_ttc_s"], ttc)
         self.ttc = ttc
         return state
@@ -141,6 +146,7 @@ class WeavingEnv(gym.Env):
         return None
 
     def step(self, action):
+        sim = self.sim
         if self.done:
             raise gym.error.ResetNeeded("Call reset before stepping")
         if not self.action_space.contains(action):
