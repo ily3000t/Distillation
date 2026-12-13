@@ -14,3 +14,4 @@
 - [阶段 4.2 · 换道前的纵向辅助蒸馏与独立驾驶评估](docs/auxiliary.md)
 - [单车 SUMO-GUI 回放与诊断操作](docs/viewer.md)
 - [阶段 4.2 诊断审计 · 分阶段成功率、超时、间隙与交通需求](docs/audit.md)
+- [阶段 4.3.1 · 历史 PPO 学习曲线、任务差异与种子稳定性](docs/ppo-history.md)
