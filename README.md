@@ -4,6 +4,8 @@
 
 实验的配置、运行脚本和小型汇总进入版本控制。权重、原始结果、日志和轨迹保存在本地运行目录。
 
+正式 PPO 实验采用 `terminated` 处理 45 秒超时。请使用 [4.3.4 正式运行入口](docs/formal-run.md)。保留旧版 `truncated` 入口用于历史复现。
+
 - [研究路线图与基线选择](docs/research-roadmap.md)
 - [阶段 1 · Hopper 与 DAROM 上游复现](docs/upstream-reproduction.md)
 - [阶段 2 · SUMO 连续辅助车道、双任务环境与难度校准](docs/weaving.md)
@@ -17,3 +19,4 @@
 - [阶段 4.3 · PPO 超时语义、独立试评和早期换道行为](docs/timeout.md)
 - [阶段 4.3.1 · 历史 PPO 学习曲线、任务差异与种子稳定性](docs/ppo-history.md)
 - [阶段 4.3.2–4.3.3 · 连续训练、密集验证与教师优势](docs/budget.md) · [运行与续训指南](docs/budget-run.md)
+- [阶段 4.3.4 · 五种网络宽度的正式协议对照与专项候选分析](docs/formal.md) · [运行与复现](docs/formal-run.md)
