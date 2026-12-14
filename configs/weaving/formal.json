@@ -1,0 +1,15 @@
+{
+  "stage": "4.3.4",
+  "timeout": "terminated",
+  "widths": [16, 32, 64, 112, 256],
+  "supplement": [32, 64, 256],
+  "training_ranges": {
+    "11": [100000, 200000],
+    "22": [200000, 300000],
+    "33": [300000, 400000]
+  },
+  "reference": "budget-v1",
+  "primary_step": 262144,
+  "primary_panel": "confirm",
+  "bootstrap": {"seed": 4302, "draws": 10000, "unit": "traffic seed"}
+}
