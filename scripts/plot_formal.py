@@ -50,21 +50,24 @@ def learning(rows, out, audit):
 def seed_panel(data, out, audit):
     fig, axes = axes_grid(TASKS, rows=2)
     x = np.arange(len(WIDTHS))
+    lower = min(float(r[f"sr_{s}"]) for (_, step, _), r in data.items()
+                if step in BUDGETS[1:] for s in SEEDS)
+    floor = max(0, 10*np.floor((lower-1)/10))
     for ax, cell in zip(axes, CELLS[1:]):
         for j, (step, c, marker) in enumerate(zip(BUDGETS[1:], COLORS, "os")):
             group = [data[w, step, cell] for w in WIDTHS]
             y = np.array([[float(r[f"sr_{seed}"]) for seed in SEEDS] for r in group])
-            pos = x+(j-.5)*.35
+            pos = x+(j-.5)*.46-.165
             ax.vlines(pos, y.min(1), y.max(1), lw=.75, color=c, alpha=.7)
             for k in range(3):
-                ax.scatter(pos+(k-1)*.066, y[:, k], s=9, marker=marker, edgecolors=c, facecolors="white",
+                ax.scatter(pos+(k+1)*.11, y[:, k], s=9, marker=marker, edgecolors=c, facecolors="white",
                            lw=.65, zorder=2)
             ax.scatter(pos, y.mean(1), s=14, marker=marker, color=c, lw=.6, zorder=3,
                        label=f"{step:,} steps")
         ax.set_xticks(x, WIDTHS)
         ax.set_xlim(-.52, 4.52)
-        ax.set_ylim(-3, 103)
-        ax.set_yticks([0, 25, 50, 75, 100])
+        ax.set_ylim(floor-1, 103)
+        ax.set_yticks(np.arange(floor, 101, 10))
         ax.set_ylabel("Success (%)")
         ax.set_xlabel("PPO width")
     top_legend(fig, axes[0], 2)
@@ -118,6 +121,7 @@ def render(source, out, audit):
         y = [float(row[f+"_pct"]) for f in ("lane", "weave", "success")]
         ax.plot(range(3), y, color=c, marker=m, ms=3, lw=1., label=str(w))
     ax.set_xticks(range(3), ["Lane", "Weave", "Complete"])
+    ax.set_xlabel("Task stage")
     ax.set_xlim(-.2, 2.2)
     ax.set_ylabel("Success (%)")
     ax.set_ylim(min(70, 5*np.floor((ax.get_ylim()[0]-6)/5)), 101)
